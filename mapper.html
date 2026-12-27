@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Map Polygon Editor</title>
+    <style>
+        body {
+            font-family: sans-serif;
+        }
+
+        #canvasContainer {
+            position: relative;
+            display: inline-block;
+        }
+
+        canvas {
+            cursor: crosshair;
+        }
+
+        #removeBtn {
+            margin-top: 10px;
+            padding: 5px 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <h2>Polygon Map Creator</h2>
+    <div id="canvasContainer">
+        <canvas id="mapCanvas"></canvas>
+    </div>
+    <br>
+    <div id="currentPageID"></div>
+    <button id="removeBtn">Remove Selected Polygon</button>
+    <button onclick="undoLastPoint()">Undo Last Point</button>
+    <button onclick="nextPage()">Load Next Page</button>
+
+    <script>
+        const canvas = document.getElementById('mapCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.height = 1033; // adjust to your page image size
+        canvas.width = 1280;
+
+        var currentPage = 9;
+        function nextPage() {
+            currentPage+=2;
+            img.src = `./pages/${String(currentPage).padStart(4, '0')}_2560.png`;
+            polygons = [];
+            currentPoints = [];
+            currentPoly = null;
+        };
+
+        // Load page image
+        const img = new Image();
+        img.src = './pages/0009_2560.png'; // replace dynamically with current page
+
+        let polygons = []; // store {points: [], closed: bool}
+        let currentPoints = [];
+        let currentPoly = null; // currently selected polygon
+        let mousePos = null;
+        const closeThreshold = 5;
+
+        img.onload = () => {
+            document.getElementById('currentPageID').innerText = `Current Page: ${String(currentPage).padStart(4, '0')}`;
+            draw();
+        };
+
+        /* EVENT LISTENERS */
+        document.addEventListener('keydown', e => {
+            if (e.key.toLowerCase() === 'z' && e.ctrlKey) {
+                undoLastPoint();
+            };
+        });
+
+        canvas.addEventListener('mousemove', e => {
+            mousePos = getMousePos(e);
+            draw();
+        });
+
+        canvas.addEventListener('click', e => {
+            const pos = getMousePos(e);
+
+            // ignore clicks that land inside an existing polygon
+            for (let poly of polygons) {
+                if (pointInPolygon(pos, poly.points)) {
+                    // select that polygon and do nothing else (no new vertex)
+                    currentPoly = poly;
+                    draw();
+                    return;
+                };
+            };
+
+            // add a point or close the polygon
+            if (currentPoints.length > 0 && distance(pos, currentPoints[0]) < closeThreshold) {
+                // close polygon
+                polygons.push({ points: [...currentPoints], closed: true });
+                logPolygons();
+                currentPoints = [];
+            } else {
+                currentPoints.push(pos);
+            };
+
+            draw();
+        });
+
+        canvas.addEventListener('mousedown', e => {
+            const pos = getMousePos(e);
+            // Check if clicking inside an existing polygon
+            for (let poly of polygons) {
+                if (pointInPolygon(pos, poly.points)) {
+                    currentPoly = poly;
+                    draw();
+                    return;
+                }
+            }
+            currentPoly = null;
+            draw();
+        });
+
+        document.getElementById('removeBtn').addEventListener('click', () => {
+            if (currentPoly) {
+                polygons = polygons.filter(p => p !== currentPoly);
+                currentPoly = null;
+                logPolygons();
+                draw();
+            }
+        });
+        /* END OF EVENT LISTENERS */
+
+
+        function getMousePos(evt) {
+            const rect = canvas.getBoundingClientRect();
+            return { x: evt.clientX - rect.left, y: evt.clientY - rect.top };
+        }
+
+        function distance(p1, p2) {
+            return Math.sqrt((p1.x - p2.x) ** 2 + (p1.y - p2.y) ** 2);
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+            // draw completed polygons
+            for (let poly of polygons) {
+                ctx.beginPath();
+                ctx.moveTo(poly.points[0].x, poly.points[0].y);
+                for (let i = 1; i < poly.points.length; i++) {
+                    ctx.lineTo(poly.points[i].x, poly.points[i].y);
+                }
+                ctx.closePath();
+                ctx.fillStyle = (poly === currentPoly) ? 'rgba(255,0,0,0.3)' : 'rgba(0,255,0,0.3)';
+                ctx.fill();
+                ctx.strokeStyle = '#000';
+                ctx.stroke();
+            }
+
+            // draw current unfinished polygon
+            if (currentPoints.length > 0) {
+                ctx.beginPath();
+                ctx.moveTo(currentPoints[0].x, currentPoints[0].y);
+                for (let i = 1; i < currentPoints.length; i++) {
+                    ctx.lineTo(currentPoints[i].x, currentPoints[i].y);
+                }
+                if (mousePos) {
+                    ctx.lineTo(mousePos.x, mousePos.y);
+                }
+                ctx.strokeStyle = '#00f';
+                ctx.stroke();
+                // first point marker
+                ctx.beginPath();
+                ctx.arc(currentPoints[0].x, currentPoints[0].y, closeThreshold, 0, Math.PI * 2);
+                ctx.fillStyle = 'red';
+                ctx.fill();
+            }
+        }
+
+        function logPolygons() {
+            // Prompt for door number for the latest added polygon
+            if (polygons.length > 0) {
+                const latestPolygon = polygons[polygons.length - 1];
+                if (!latestPolygon.id) {
+                    const doorNumber = prompt("Please enter Door Number");
+                    if (doorNumber) {
+                        latestPolygon.id = `door${doorNumber}`;
+                    } else {
+                        latestPolygon.id = `poly${polygons.length - 1}`;
+                    }
+                }
+            };
+
+            console.clear();
+            console.log('<map name="pageMap">');
+            polygons.forEach((poly, i) => {
+                let coords = poly.points.map(p => `${Math.round(p.x)},${Math.round(p.y)}`).join(',');
+                console.log(`  <area shape="poly" coords="${coords}" href="#" alt="poly${i}">`);
+            });
+            console.log('</map>');
+
+            const jsonOutput = polygons.map((poly, i) => ({
+                id: `${poly.id || 'poly' + i}`,
+                points: poly.points.map(p => ({ x: Math.round(p.x), y: Math.round(p.y) }))
+            }));
+            
+            console.log('JSON:', JSON.stringify(jsonOutput));
+
+            jsonOutput.forEach((poly,i) => {
+                jsonOutput[i].points = scalePolygonPoints(jsonOutput[i].points);
+
+            });
+            console.log('Scaled JSON:', JSON.stringify(jsonOutput));
+        }
+
+        // Ray-casting algorithm for point in polygon
+        function pointInPolygon(point, vs) {
+            let x = point.x, y = point.y;
+            let inside = false;
+            for (let i = 0, j = vs.length - 1; i < vs.length; j = i++) {
+                let xi = vs[i].x, yi = vs[i].y;
+                let xj = vs[j].x, yj = vs[j].y;
+                let intersect = ((yi > y) !== (yj > y)) &&
+                    (x < (xj - xi) * (y - yi) / (yj - yi) + xi);
+                if (intersect) inside = !inside;
+            }
+            return inside;
+        }
+
+        function scalePolygonPoints(points, scale=2) {
+            return points.map(p => ({ x: p.x * scale, y: p.y * scale }));
+        }
+
+        function undoLastPoint() {
+            if (currentPoints.length > 0) {
+                currentPoints.pop();
+                // If we just removed the first point, clear the whole in-progress polygon
+                if (currentPoints.length === 0) {
+                    currentPoints = [];
+                };
+                draw();
+            };
+        }
+    </script>
+</body>
+
+</html>

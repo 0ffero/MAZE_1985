@@ -1,0 +1,279 @@
+:root {
+    --button-colour: #ab9b67;
+    --button-shadow: 0px 7px 6px 1px #000;
+}
+
+body {
+    align-items: center;
+    background-color: #333;
+    display: flex;
+    flex-direction: column;
+    font-family: Arial, sans-serif;
+    margin: 0;
+    overflow: hidden;
+    padding: 0;
+}
+
+body.torch-enabled {
+    background-color: #000;
+}
+
+body.intro-active {
+    justify-content: center;
+    min-height: 100vh;
+    overflow: auto;
+}
+
+body.intro-active #bookContainer,
+body.intro-active #damned,
+body.intro-active #centreMessage,
+body.intro-active #controlsContainer,
+body.intro-active #pageNumbersOuterContainer,
+body.intro-active #breadcrumbContainer,
+body.intro-active #torchLight {
+    display: none;
+}
+
+button {
+    background-color: var(--button-colour);
+    border: 1px solid;
+    border-radius: 5px;
+    color: #fce499;
+    cursor: pointer;
+    font-size: 16px;
+    padding: 10px 20px;
+    width: 150px;
+    box-shadow: var(--button-shadow);
+    scale: 1.05;
+    transform: perspective(400px) rotateX(33deg);
+}
+
+#intro {
+    background: #27231d;
+    border: 1px solid var(--button-colour);
+    border-radius: 8px;
+    box-sizing: border-box;
+    color: #fce499;
+    font-size: 1.5em;
+    line-height: 1.5;
+    margin: 20px;
+    max-width: 640px;
+    padding: 28px;
+    text-align: center;
+}
+
+#intro h1 {
+    margin-top: 0;
+}
+
+#intro #mobileWarning {
+    border: 1px solid var(--button-colour);
+    border-radius: 5px;
+    padding: 10px;
+}
+
+#intro .torch-option {
+    cursor: pointer;
+    display: block;
+    margin-top: 24px;
+}
+
+#intro #torchOptionHelp {
+    font-size: 0.9em;
+    margin-top: 6px;
+}
+
+#intro #beginButton {
+    margin-top: 10px;
+    visibility: hidden;
+}
+
+body.loading-complete #intro #beginButton {
+    visibility: visible;
+}
+
+#loadingContainer {
+    margin: 0 20px 20px;
+    max-width: calc(100% - 40px);
+    text-align: center;
+    width: 500px;
+}
+
+#loadingBar {
+    border: 1px solid #fce499;
+    border-radius: 10px;
+    box-sizing: border-box;
+    height: 30px;
+    overflow: hidden;
+    width: 100%;
+}
+
+#loadingBarFill {
+    background-color: #27231d;
+    height: 100%;
+    width: 0;
+}
+
+#loadingError {
+    color: #fce499;
+}
+
+#bookContainer {
+    columns: 2;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 0px;
+}
+
+.breadcrumb {
+    background-color: var(--button-colour);
+    border: 1px solid #fce499;
+    border-radius: 0px 10px 10px 0;
+    box-shadow: var(--button-shadow);
+    color: #fce499;
+    cursor: default;
+    display: inline-block;
+    margin: 0 5px;
+    padding: 5px 10px;
+    transform: perspective(150px) rotateX(35deg);
+    width: 50px;
+}
+
+#breadcrumbContainer {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    position: relative;
+    width: 1560px;
+    z-index: 1002;
+}
+
+#controlsContainer {
+    gap: 48px;
+}
+
+#controlsContainer, #pageNumbersOuterContainer {
+    align-items: center;
+    display: flex;
+    justify-content: center;
+    padding: 10px 0;
+    position: relative;
+    width: 100%;
+    z-index: 1002;
+}
+
+#centreMessage {
+    z-index: -1000;
+}
+
+#centreMessage, #damned {
+    left: 75vw;
+    opacity: 0;
+    position: absolute;
+    top: 220px;
+    transform: translateX(-50%);
+    width: 300px;
+}
+
+#damned {
+    aspect-ratio: 510 / 134;
+    background: url('../images/damned.png') no-repeat center center;
+    background-size: contain;
+    pointer-events: none;
+    z-index: 1000;
+}
+
+.door-overlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.door-overlay polygon {
+    fill: #4b3f29;
+    stroke: #ff8b00;
+    stroke-width: 6px;
+    opacity: var(--door-opacity);
+    transition: opacity 0.2s ease-in-out;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.door-overlay a:hover polygon,
+.door-overlay a:focus-visible polygon {
+    opacity: var(--door-hover-opacity);
+    stroke: rgb(255, 255, 255);
+    stroke-width: 3;
+}
+
+.door-overlay a polygon.door-hidden {
+    opacity: 0;
+    cursor: default;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.page {
+    border: 1px solid #ccc;
+    display: flex;
+    margin: 0;
+    max-width: 49vw;
+    position: relative;
+}
+
+.page img {
+    height: auto;
+    max-width: 100%;
+}
+#pageNumbersInnerContainer {
+    display: flex;
+    flex-direction: row;
+    gap: 5px;
+    justify-content: center;
+}
+
+.pageNumber {
+    align-items: center;
+    background-color: var(--button-colour);
+    border: 1px solid #fce499;
+    color: #fce499;
+    cursor: pointer;
+    display: flex;
+    height: 32px;
+    justify-content: center;
+    padding: 0;
+    width: 32px;
+}
+
+#torchLight {
+    --torch-size: 17.0212765957vw;
+    background: rgba(0, 0, 0, 0.97);
+    display: none;
+    inset: 0;
+    pointer-events: none;
+    position: fixed;
+    z-index: 1001;
+}
+
+body.torch-enabled #torchLight {
+    display: block;
+}
+
+#torchLight.torch-positioned {
+    mask-image: linear-gradient(#000, #000), url('../images/torchLight.png');
+    mask-repeat: no-repeat;
+    mask-size: 100% 100%, var(--torch-size) var(--torch-size);
+    mask-position: 0 0, calc(var(--torch-x) - var(--torch-size) / 2) calc(var(--torch-y) - var(--torch-size) / 2);
+    mask-composite: subtract;
+}
+
+#torchOption {
+    scale: 1.5;
+    margin-right: 20px;
+}
