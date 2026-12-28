@@ -1,6 +1,6 @@
 "use strict";
 var vars = {
-    version: "1.14",
+    version: "1.15",
     pageTitle: "MAZE [1985]",
 
     percentageLoaded: 0,
@@ -12,7 +12,7 @@ var vars = {
     doorHoverOpacity: 0.35,
     doorOpacity: 0.20,
     drawToken: 0,
-    fadeDuration: 0.1,
+    fadeDuration: 0.33,
     firstMove: true,
     frontCover: false,
     introPageCount: 4,
@@ -293,7 +293,7 @@ var vars = {
             if (event.key === 'Enter' || event.key === ' ') {
                 event.preventDefault();
                 showEntry();
-            }
+            };
         });
 
         form.addEventListener('submit', event => {
@@ -306,18 +306,18 @@ var vars = {
             const remaining = 3 - vars.secretWordAttempts;
             vars.secretWordFinished = correct || remaining === 0;
             if (correct) {
-                form.classList.add('hidden');
-                feedback.textContent = 'Correct! You found the secret word.';
+                feedback.innerHTML = '<p>Correct!</p><p>You found the secret word.</p><p>Well done!</p>';
             } else if (vars.secretWordFinished) {
-                feedback.textContent = 'Incorrect. You have no attempts remaining.';
+                feedback.innerHTML = '<p>Incorrect.</p><p>You have no attempts remaining.</p>';
             } else {
-                feedback.textContent = `Incorrect. ${remaining} ${remaining === 1 ? 'attempt' : 'attempts'} remaining.`;
-            }
+                feedback.innerHTML = `<p>Incorrect.</p><p>${remaining} ${remaining === 1 ? 'attempt' : 'attempts'} remaining.</p>`;
+            };
             if (vars.secretWordFinished) {
+                form.classList.add('hidden');
                 submit.disabled = true;
                 continueButton.hidden = false;
                 continueButton.focus();
-            }
+            };
         });
         continueButton.addEventListener('click', () => {
             entry.classList.add('hidden');
@@ -497,7 +497,7 @@ var vars = {
 
             container.classList.remove("hidden");
             container.focus();
-        }, 1500);
+        }, 2500);
     },
 
     getNextPage: (jumpTo=null, fromDoor=false)=> {
@@ -545,16 +545,12 @@ var vars = {
         };
     },
 
-    getPageNumberFromIndex: (index) => {
-        return Math.floor((index - 6) / 2) + 1;
-    },
-
     getPageIndexFromNumber: (pageNumber) => {
         return (pageNumber - 1) * 2 + 6;
     },
 
-    hideDamnedMessage() {
-        document.getElementById("damned").style.opacity = 0;
+    getPageNumberFromIndex: (index) => {
+        return Math.floor((index - 6) / 2) + 1;
     },
 
     hideCentreMessage(instant = false) {
@@ -569,6 +565,10 @@ var vars = {
         } else {
             this.centreFadeIn.reverse();
         };
+    },
+
+    hideDamnedMessage() {
+        document.getElementById("damned").style.opacity = 0;
     },
 
     playRandomDoorSound() {
@@ -682,6 +682,9 @@ var vars = {
         vars.status.movesTaken = 0;
 
         document.getElementById("breadcrumbContainer").innerHTML = '';
+        document.getElementById("startPageButton").innerText = "START";
+
+        vars.addBreadCrumb();
     },
 
     // retrace has reached the first pages: fade grayscale back to colour

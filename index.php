@@ -65,9 +65,9 @@ foreach ($jpgFiles as $file) {
     </div>
     <div id="enterYourSecretWordContainer" class="hidden">
         <form id="secretWordForm">
-            <label for="secretWordInput">Secret word</label>
+            <label for="secretWordInput">WHAT IS THE ANSWER TO THE MAZE'S QUESTION</label>
             <input id="secretWordInput" type="text" aria-describedby="secretWordHelp">
-            <p id="secretWordHelp">Type the secret word you discovered in the maze.</p>
+            <p id="secretWordHelp">Using the secret letters you discovered in the maze...<br/>What is your answer?</p>
             <button id="submitSecretWord" type="submit">CHECK</button>
         </form>
         <p id="secretWordFeedback" role="status"></p>
