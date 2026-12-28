@@ -289,3 +289,43 @@ body.torch-enabled #torchLight {
     scale: 1.5;
     margin-right: 20px;
 }
+
+
+#enterYourSecretWordContainer, #secretWordMessage {
+    position: fixed;
+    align-items: center;
+    background: rgba(39, 35, 29, 0.95);
+    color: white;
+    display: flex;
+    flex-direction: column;
+    font-size: 24px;
+    font-variant-caps: small-caps;
+    height: 100%;
+    justify-content: center;
+    left: 50%;
+    line-height: 200%;
+    padding: 10px;
+    text-align: center;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 100%;
+    z-index: 1010;
+}
+#enterYourSecretWordContainer input {
+    border: 1px solid var(--button-colour);
+    border-radius: 5px;
+    background: #27231d;
+    color: white;
+    font-size: 24px;
+    padding: 10px;
+    text-align: center;
+    text-transform: uppercase;
+}
+#secretWordContent span {
+    display: inline-block;
+}
+#secretWordForm {
+    align-items: center;
+    display: flex;
+    flex-direction: column;
+}

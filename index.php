@@ -1,4 +1,7 @@
 <?php
+function v($file) {
+    return filemtime($file);
+}
 // Get all JPG files from the pages directory
 $jpgFiles = glob('./pages/*.jpg');
 
@@ -19,51 +22,11 @@ foreach ($jpgFiles as $file) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MAZE 1985</title>
-    <link rel="stylesheet" href="./css/style.css">
-    <script defer src="./js/index.js"></script>
+    <link rel="stylesheet" href="./css/style.css?v=<?php echo v('./css/style.css'); ?>">
+    <script defer src="./js/index.js?v=<?php echo v('./js/index.js'); ?>"></script>
     <script src="./js/fontawesome.js"></script>
     <script src="./js/gsap_3.15.1.min.js"></script>
     <link rel="icon" href="favicon.png" type="image/png">
-    <style>
-        #enterYourSecretWordContainer, #secretWordMessage {
-            position: fixed;
-            align-items: center;
-            background: rgba(39, 35, 29, 0.95);
-            color: white;
-            display: flex;
-            flex-direction: column;
-            font-size: 24px;
-            font-variant-caps: small-caps;
-            height: 100%;
-            justify-content: center;
-            left: 50%;
-            line-height: 200%;
-            padding: 10px;
-            text-align: center;
-            top: 50%;
-            transform: translate(-50%, -50%);
-            width: 100%;
-            z-index: 1010;
-        }
-        #enterYourSecretWordContainer input {
-            border: 1px solid var(--button-colour);
-            border-radius: 5px;
-            background: #27231d;
-            color: white;
-            font-size: 24px;
-            padding: 10px;
-            text-align: center;
-            text-transform: uppercase;
-        }
-        #secretWordContent span {
-            display: inline-block;
-        }
-        #secretWordForm {
-            align-items: center;
-            display: flex;
-            flex-direction: column;
-        }
-    </style>
 </head>
 <body class="intro-active">
     <div id="intro">
