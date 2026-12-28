@@ -1,24 +1,28 @@
 "use strict";
 var vars = {
-    version: "1.11",
+    version: "1.14",
     pageTitle: "MAZE [1985]",
 
     percentageLoaded: 0,
 
+    angle: 0,
+    centreHideTimeout: null,
+    colourDuration: 2.0,
     currentPage: 0,
     doorHoverOpacity: 0.35,
     doorOpacity: 0.20,
-    frontCover: false,
-    firstMove: true,
-    colourDuration: 2.0,
-    centreHideTimeout: null,
     drawToken: 0,
-    fadeDuration: 0.15,
+    fadeDuration: 0.1,
+    firstMove: true,
+    frontCover: false,
     introPageCount: 4,
     isTransitioning: false,
-    pages: [],
     pageImages: new Map(),
+    pages: [],
     returningToStart: false,
+    secretWordAttempts: 0,
+    secretWordFinished: false,
+    secretWordTweens: [],
     torchEnabled: true,
 
     status: {
@@ -119,9 +123,10 @@ var vars = {
         vars.initAudio();
         vars.initIntro();
         vars.initTorchLight();
+        vars.initSecretWord();
 
         let sB = vars.startButton = document.querySelector('#startPageButton');
-        vars.startButton.addEventListener('pointerdown', ()=> {
+        sB.addEventListener('pointerdown', ()=> {
             if (vars.currentPage === 6 || vars.returningToStart) return;
             gsap.to("#startPageButton", {
                 y: 10,
@@ -132,9 +137,9 @@ var vars = {
         });
 
         let nP = vars.nextPage = document.querySelector('#nextPage');
-        vars.nextPage.addEventListener('pointerdown', ()=> {
+        nP.addEventListener('pointerdown', ()=> {
             if (vars.currentPage === 6 || vars.returningToStart) return;
-            gsap.to("#nextPageButton", {
+            gsap.to("#nextPage", {
                 y: 10,
                 duration: 0.05,
                 repeat: 1,
@@ -210,6 +215,8 @@ var vars = {
                 message.setAttribute('aria-hidden', 'true');
             }
         }, '+=1.25');
+
+        this.isGB = isGB;
     },
 
     initDamnedFade() {
@@ -263,6 +270,66 @@ var vars = {
             torchLight.style.setProperty('--torch-y', `${event.clientY}px`);
             torchLight.classList.add('torch-positioned');
         });
+    },
+
+    initSecretWord() {
+        const message = document.getElementById('secretWordMessage');
+        const entry = document.getElementById('enterYourSecretWordContainer');
+        const form = document.getElementById('secretWordForm');
+        const input = document.getElementById('secretWordInput');
+        const submit = document.getElementById('submitSecretWord');
+        const feedback = document.getElementById('secretWordFeedback');
+        const continueButton = document.getElementById('continueAfterSecretWord');
+
+        const showEntry = () => {
+            vars.clearSecretWordMessage();
+            message.classList.add('hidden');
+            form.classList.remove('hidden');
+            entry.classList.remove('hidden');
+            input.focus();
+        };
+        message.addEventListener('click', showEntry);
+        message.addEventListener('keydown', event => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                showEntry();
+            }
+        });
+
+        form.addEventListener('submit', event => {
+            event.preventDefault();
+            if (vars.secretWordFinished) return;
+
+            vars.secretWordAttempts++;
+            const answer = input.value.trim().toLowerCase();
+            const correct = ['world', 'globe', 'earth'].includes(answer);
+            const remaining = 3 - vars.secretWordAttempts;
+            vars.secretWordFinished = correct || remaining === 0;
+            if (correct) {
+                form.classList.add('hidden');
+                feedback.textContent = 'Correct! You found the secret word.';
+            } else if (vars.secretWordFinished) {
+                feedback.textContent = 'Incorrect. You have no attempts remaining.';
+            } else {
+                feedback.textContent = `Incorrect. ${remaining} ${remaining === 1 ? 'attempt' : 'attempts'} remaining.`;
+            }
+            if (vars.secretWordFinished) {
+                submit.disabled = true;
+                continueButton.hidden = false;
+                continueButton.focus();
+            }
+        });
+        continueButton.addEventListener('click', () => {
+            entry.classList.add('hidden');
+            vars.resetVars();
+            document.getElementById('startPageButton').focus();
+        });
+    },
+
+    clearSecretWordMessage() {
+        this.secretWordTweens.forEach(tween => tween.kill());
+        this.secretWordTweens = [];
+        document.getElementById('secretWordContent').replaceChildren();
     },
 
     addBreadCrumb: ()=> {
@@ -359,34 +426,77 @@ var vars = {
         };
 
         const token = ++vars.drawToken;
-        vars.isTransitioning = true;
-        const showNew = ()=> {
-            if (token !== vars.drawToken) return;
-            vars.renderPages({ hidden: true });
-            vars.fadePages(1, ()=> {
-                if (token === vars.drawToken) vars.isTransitioning = false;
-            });
-        };
+        const previousImages = [...document.querySelectorAll('#bookContainer > .page > img')];
+        const previousPages = vars.renderPages({ previousImages });
+        if (!previousPages.length) return;
 
-        if (document.querySelectorAll('.page').length) {
-            vars.fadePages(0, showNew);
-        } else {
-            showNew();
-        };
+        vars.isTransitioning = true;
+        vars.fadePages(previousPages, ()=> {
+            previousPages.forEach(page => page.remove());
+            if (token === vars.drawToken) vars.isTransitioning = false;
+        });
     },
 
-    // left page fades first, then the right page
-    fadePages(opacity, onComplete) {
-        const divs = [...document.querySelectorAll('.page')];
-        return gsap.timeline({ defaults: { duration: vars.fadeDuration }, onComplete })
-            .to(divs[0], { opacity })
-            .to(divs[1], { opacity });
+    // Fade out both old pages before fading in their replacements.
+    fadePages(previousPages, onComplete) {
+        const incomingPages = previousPages.map(page =>
+            [...page.parentElement.children].filter(child => child !== page)
+        );
+        gsap.set(incomingPages.flat(), { opacity: 0 });
+        const timeline = gsap.timeline({ defaults: { duration: vars.fadeDuration }, onComplete });
+        previousPages.forEach(page => timeline.to(page, { opacity: 0 }));
+        incomingPages.forEach(page => timeline.to(page, { opacity: 1 }));
+        return timeline;
     },
 
     gameWon() {
         setTimeout(() => {
-            alert("Game Won!");
-            debugger;
+            let container = document.getElementById("secretWordMessage");
+            let content = document.getElementById("secretWordContent");
+            vars.secretWordAttempts = 0;
+            vars.secretWordFinished = false;
+            document.getElementById('secretWordInput').value = '';
+            document.getElementById('submitSecretWord').disabled = false;
+            document.getElementById('continueAfterSecretWord').hidden = true;
+            document.getElementById('secretWordFeedback').textContent = '';
+            document.getElementById('enterYourSecretWordContainer').classList.add('hidden');
+            let msg = '';
+            msg = `<p>Congratulations!</p>
+            <p>You've reached the center and returned to the start.</p>`;
+            msg += `<p>You took a total of ${vars.status.movesTaken || 0} moves` + (vars.status.movesTaken === 16 ? "!" : ".");
+            vars.status.movesTaken === 16 && (msg += "<br/>You found the quickest route!");
+            msg += `</p><p>But... did you find all the hidden letters along the way?</p>`;
+            msg += `<p>CLICK TO CONTINUE</p>`
+            vars.clearSecretWordMessage();
+            content.innerHTML = msg;
+            const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
+            const textNodes = [];
+            while (walker.nextNode()) textNodes.push(walker.currentNode);
+            textNodes.forEach(node => {
+                const fragment = document.createDocumentFragment();
+                for (const part of node.textContent.split(/(\s+)/)) {
+                    if (!part) continue;
+                    if (/\s/.test(part)) {
+                        fragment.appendChild(document.createTextNode(part));
+                    } else {
+                        const word = document.createElement('span');
+                        for (const letter of part) {
+                            const span = document.createElement('span');
+                            span.className = 'secret-letter';
+                            span.textContent = letter;
+                            word.appendChild(span);
+                        }
+                        fragment.appendChild(word);
+                    }
+                }
+                node.replaceWith(fragment);
+            });
+            vars.secretWordTweens = [...content.querySelectorAll('.secret-letter')].map((span, index) =>
+                gsap.fromTo(span, { y: 10 }, { y: -10, delay: index * 0.05, repeat: -1, yoyo: true, ease: "sine.inOut" })
+            );
+
+            container.classList.remove("hidden");
+            container.focus();
         }, 1500);
     },
 
@@ -517,12 +627,6 @@ var vars = {
         console.log('All images loaded and ready');
     },
 
-    updateLoadingProgress(percentage) {
-        vars.percentageLoaded = percentage;
-        document.getElementById('loadingBarFill').style.width = `${percentage}%`;
-        document.getElementById('loadingBar').setAttribute('aria-valuenow', percentage);
-    },
-
     preloadImage(src) {
         return new Promise((resolve, reject) => {
             const img = new Image();
@@ -532,24 +636,36 @@ var vars = {
         });
     },
 
-    renderPages({ grayscale = false, doors = true, hidden = false } = {}) {
+    renderPages({ grayscale = false, doors = true, previousImages = [] } = {}) {
         const bookContainer = document.getElementById("bookContainer");
-        const pageElements = [vars.currentPage, vars.currentPage + 1].map((index) => {
+        const indices = [vars.currentPage, vars.currentPage + 1];
+        const incomingImages = indices.map(index => vars.pageImages.get(vars.pages[index]));
+        const previousPages = [];
+        const pageElements = indices.map((index, position) => {
             const page = document.createElement('div');
-            const image = vars.pageImages.get(vars.pages[index]);
+            const image = incomingImages[position];
             page.className = 'page';
             page.id = `page${index}`;
-            if (hidden) page.style.opacity = '0';
             image.style.filter = grayscale ? 'grayscale(1)' : '';
             page.appendChild(image);
+            if (previousImages[position]) {
+                const previousPage = document.createElement('div');
+                previousPage.className = 'page-previous';
+                previousPage.setAttribute('aria-hidden', 'true');
+                const previousImage = previousImages[position];
+                previousPage.appendChild(incomingImages.includes(previousImage) ? previousImage.cloneNode() : previousImage);
+                page.appendChild(previousPage);
+                previousPages.push(previousPage);
+            };
             return page;
         });
         bookContainer.replaceChildren(...pageElements);
-        if (!doors) return;
+        if (!doors) return previousPages;
 
         const imageId = vars.pages[vars.currentPage + 1].split('/').pop().replace('_2560.jpg', '');
         const svg = vars.buildDoorsForPage(imageId);
         svg && bookContainer.lastElementChild.appendChild(svg);
+        return previousPages;
     },
 
     resetVars() {
@@ -564,6 +680,8 @@ var vars = {
         vars.status.reachedCenter = false;
         vars.status.completed = false;
         vars.status.movesTaken = 0;
+
+        document.getElementById("breadcrumbContainer").innerHTML = '';
     },
 
     // retrace has reached the first pages: fade grayscale back to colour
@@ -601,7 +719,10 @@ var vars = {
 
         // cancel any fade in progress
         this.drawToken++;
-        gsap.killTweensOf('.page');
+        const fadingPages = '#bookContainer > .page > img, #bookContainer > .page > svg, .page-previous';
+        gsap.killTweensOf(fadingPages);
+        gsap.set('#bookContainer > .page > img, #bookContainer > .page > svg', { clearProps: 'opacity' });
+        document.querySelectorAll('.page-previous').forEach(page => page.remove());
         this.isTransitioning = false;
         this.returningToStart = true;
         this.hideCentreMessage();
@@ -645,6 +766,12 @@ var vars = {
         setTimeout(()=> {
             this.hideDamnedMessage();
         },0)
+    },
+
+    updateLoadingProgress(percentage) {
+        vars.percentageLoaded = percentage;
+        document.getElementById('loadingBarFill').style.width = `${percentage}%`;
+        document.getElementById('loadingBar').setAttribute('aria-valuenow', percentage);
     }
 };
 

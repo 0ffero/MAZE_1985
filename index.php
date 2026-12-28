@@ -1,14 +1,14 @@
 <?php
-// Get all PNG files from the pages directory
-$pngFiles = glob('./pages/*.jpg');
+// Get all JPG files from the pages directory
+$jpgFiles = glob('./pages/*.jpg');
 
 // Sort the files (optional)
-sort($pngFiles);
+sort($jpgFiles);
 
 // Store the files in an array for later use
 $pages = [];
 $pageSizesInBytes = []; // this will be used for the preloader (loading bar)
-foreach ($pngFiles as $file) {
+foreach ($jpgFiles as $file) {
     $pages[] = $file;
     $pageSizesInBytes[] = ['size' => filesize($file), 'file' => $file];
 }
@@ -20,10 +20,50 @@ foreach ($pngFiles as $file) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MAZE 1985</title>
     <link rel="stylesheet" href="./css/style.css">
-    <script src="./js/index.js" defer></script>
+    <script defer src="./js/index.js"></script>
     <script src="./js/fontawesome.js"></script>
     <script src="./js/gsap_3.15.1.min.js"></script>
     <link rel="icon" href="favicon.png" type="image/png">
+    <style>
+        #enterYourSecretWordContainer, #secretWordMessage {
+            position: fixed;
+            align-items: center;
+            background: rgba(39, 35, 29, 0.95);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            font-size: 24px;
+            font-variant-caps: small-caps;
+            height: 100%;
+            justify-content: center;
+            left: 50%;
+            line-height: 200%;
+            padding: 10px;
+            text-align: center;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: 100%;
+            z-index: 1010;
+        }
+        #enterYourSecretWordContainer input {
+            border: 1px solid var(--button-colour);
+            border-radius: 5px;
+            background: #27231d;
+            color: white;
+            font-size: 24px;
+            padding: 10px;
+            text-align: center;
+            text-transform: uppercase;
+        }
+        #secretWordContent span {
+            display: inline-block;
+        }
+        #secretWordForm {
+            align-items: center;
+            display: flex;
+            flex-direction: column;
+        }
+    </style>
 </head>
 <body class="intro-active">
     <div id="intro">
@@ -57,9 +97,22 @@ foreach ($pngFiles as $file) {
     </div>
     <div id="breadcrumbContainer"></div>
     <div id="torchLight"></div>
+    <div id="secretWordMessage" class="hidden" role="button" tabindex="0">
+        <div id="secretWordContent"></div>
+    </div>
+    <div id="enterYourSecretWordContainer" class="hidden">
+        <form id="secretWordForm">
+            <label for="secretWordInput">Secret word</label>
+            <input id="secretWordInput" type="text" aria-describedby="secretWordHelp">
+            <p id="secretWordHelp">Type the secret word you discovered in the maze.</p>
+            <button id="submitSecretWord" type="submit">CHECK</button>
+        </form>
+        <p id="secretWordFeedback" role="status"></p>
+        <button id="continueAfterSecretWord" type="button" hidden>CONTINUE</button>
+    </div>
 </body>
 <script>
-    var pages = <?php echo json_encode($pngFiles); ?>;
+    var pages = <?php echo json_encode($jpgFiles); ?>;
     var pageSizesInBytes = <?php echo json_encode($pageSizesInBytes); ?>;
 </script>
 </html>

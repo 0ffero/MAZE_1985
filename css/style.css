@@ -231,6 +231,18 @@ body.loading-complete #intro #beginButton {
     height: auto;
     max-width: 100%;
 }
+
+.page-previous {
+    inset: 0;
+    pointer-events: none;
+    position: absolute;
+}
+
+.page-previous img {
+    height: 100%;
+    width: 100%;
+}
+
 #pageNumbersInnerContainer {
     display: flex;
     flex-direction: row;
